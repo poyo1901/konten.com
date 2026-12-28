@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pelacak Campaign Clipper</title>
+<style>
+:root{color-scheme:light dark;--bg:#f4f6f5;--card:#fff;--ink:#17211d;--mute:#5a6862;--line:#d8dfdb;--acc:#0b6b4f;--on:#fff;--warn:#9a4a00;--bad:#b3261e}
+@media(prefers-color-scheme:dark){:root{--bg:#111715;--card:#1a2220;--ink:#e8eeeb;--mute:#9dada6;--line:#2f3b37;--acc:#5fd0a6;--on:#0c1a15;--warn:#f0a860;--bad:#ff8f86}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.5 system-ui,sans-serif}
+main,header{max-width:1080px;margin:auto;padding:0 16px}
+header{padding-top:28px;display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between}
+h1{font-size:1.6rem;line-height:1.2;margin:0}h2{font-size:1.2rem;margin:0}h3{font-size:1.05rem;margin:0;overflow-wrap:anywhere}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.bar{justify-content:space-between;margin:36px 0 12px}
+button,select,input,textarea{font:inherit;color:inherit;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 12px;min-height:42px}
+button{cursor:pointer}button:hover{border-color:var(--acc)}
+button.p{background:var(--acc);color:var(--on);border-color:var(--acc);font-weight:600}
+button.s{min-height:36px;padding:4px 10px;font-size:.9rem}
+:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
+#sum{display:grid;grid-template-columns:repeat(4,1fr);margin:24px 0 0;background:var(--card);border:1px solid var(--line);border-radius:12px}
+#sum div{padding:16px}#sum dt{color:var(--mute);font-size:.9rem}#sum dd{margin:0;font-size:1.35rem;font-weight:700;font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+#camps{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,310px),1fr));gap:12px}
+.card,.empty{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.card{display:flex;flex-direction:column;gap:10px}.card .row:last-child{margin-top:auto}
+.empty{color:var(--mute)}
+.m{color:var(--mute);font-size:.9rem;overflow-wrap:anywhere}
+.card dl{display:grid;grid-template-columns:auto 1fr;gap:2px 12px;margin:0}.card dt{color:var(--mute)}.card dd{margin:0;text-align:right;font-variant-numeric:tabular-nums}
+.warn{color:var(--warn);font-weight:600}.bad{color:var(--bad);font-weight:600}
+.req{white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0 0}
+a{color:var(--acc)}
+table{width:100%;border-collapse:collapse;background:var(--card);border:1px solid var(--line)}
+th,td{padding:10px 12px;text-align:left;border-bottom:1px solid var(--line);vertical-align:top}th{font-size:.9rem;color:var(--mute)}
+.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+dialog{width:min(560px,calc(100% - 24px));border:1px solid var(--line);border-radius:14px;background:var(--bg);color:var(--ink);padding:20px}
+dialog::backdrop{background:#0008}
+form{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:14px}
+label{display:grid;gap:4px;font-size:.9rem;font-weight:600;align-content:start}label small{font-weight:400;color:var(--mute)}
+.w{grid-column:1/-1}input,select,textarea{width:100%;min-width:0}.row select{width:auto;max-width:100%}
+footer{margin:36px 0;color:var(--mute);font-size:.9rem}
+#msg{min-height:1.5em;margin:8px 0 0}
+@media(max-width:720px){
+#sum{grid-template-columns:1fr 1fr}#sum div{padding:12px 16px}form{grid-template-columns:1fr}
+thead{display:none}table,tbody,tr,td{display:block}table{border:0;background:none}
+tr{background:var(--card);border:1px solid var(--line);border-radius:12px;margin-bottom:12px;padding:8px 0}
+td{border:0;padding:4px 16px;display:flex;justify-content:space-between;gap:16px}td::before{content:attr(data-l);color:var(--mute);flex:none}td:first-child::before,td:last-child::before{content:none}
+}
+</style>
+</head>
+<body>
+<header><h1>Pelacak Campaign Clipper</h1>
+<div class="row"><button id="exp">Unduh cadangan</button><button id="imp">Pulihkan</button><button id="csv">Unduh CSV klip</button><input type="file" id="file" accept=".json,application/json" hidden></div></header>
+<main>
+<p id="msg" role="status"></p>
+<dl id="sum"></dl>
+<div class="row bar"><h2>Campaign</h2><div class="row"><select id="sort" aria-label="Urutkan campaign"><option value="deadline">Deadline terdekat</option><option value="rate">Bayaran tertinggi</option><option value="budget">Sisa budget terbesar</option></select><button class="p" id="addC">Tambah campaign</button></div></div>
+<div id="camps"></div>
+<div class="row bar"><h2>Klip</h2><div class="row"><select id="filter" aria-label="Saring klip per campaign"></select><button class="p" id="addK">Tambah klip</button></div></div>
+<div id="clips"></div>
+<footer>Estimasi = views ÷ 1.000 × bayaran, dibatasi maksimum per klip. Klip di bawah minimum views atau yang ditolak dihitung Rp0. Angka resmi tetap mengikuti Konten.com. Data hanya tersimpan di browser ini, jadi unduh cadangan secara berkala.</footer>
+</main>
+
+<dialog id="dC" aria-labelledby="tC"><h2 id="tC"></h2><form id="fC">
+<label class="w">Nama campaign<input name="name" required maxlength="120"></label>
+<label>Brand<input name="brand" maxlength="80"></label>
+<label>Platform<input name="platform" maxlength="80" placeholder="TikTok, Reels, Shorts"></label>
+<label>Bayaran per 1.000 views (Rp)<input name="rate" data-num required></label>
+<label>Sisa budget (Rp)<input name="budget" data-num></label>
+<label>Minimum views per klip<input name="min" data-num></label>
+<label>Maksimum bayaran per klip (Rp)<input name="max" data-num><small>Kosongkan jika tidak ada</small></label>
+<label>Deadline<input name="deadline" type="date"></label>
+<label>Status<select name="status"><option>Incaran</option><option>Dikerjakan</option><option>Selesai</option></select></label>
+<label class="w">Link campaign<input name="url" type="url" placeholder="https://"></label>
+<label class="w">Syarat klip<textarea name="req" rows="4" maxlength="3000" placeholder="Durasi, hashtag, mention, larangan"></textarea></label>
+<div class="row w"><button class="p">Simpan</button><button type="button" data-close>Batal</button></div></form></dialog>
+
+<dialog id="dK" aria-labelledby="tK"><h2 id="tK"></h2><form id="fK">
+<label class="w">Judul klip<input name="title" required maxlength="160"></label>
+<label class="w">Campaign<select name="cid" required></select></label>
+<label class="w">Link klip<input name="url" type="url" placeholder="https://"></label>
+<label>Tanggal posting<input name="date" type="date"></label>
+<label>Views<input name="views" data-num></label>
+<label>Status<select name="status"><option>Draf</option><option>Ditinjau</option><option>Disetujui</option><option>Ditolak</option><option>Cair</option></select></label>
+<label>Sudah cair (Rp)<input name="paid" data-num><small>Jumlah yang benar-benar diterima</small></label>
+<div class="row w"><button class="p">Simpan</button><button type="button" data-close>Batal</button></div></form></dialog>
+
+<script>
+const $=s=>document.querySelector(s),KEY='pelacak-clipper-v1';
+const esc=v=>String(v??'').replace(/[&<>"']/g,c=>`&#${c.charCodeAt(0)};`);
+const num=v=>Number(String(v??'').replace(/\D/g,''))||0;
+const fmt=n=>n.toLocaleString('id-ID'),rp=n=>'Rp'+fmt(Math.floor(n));
+const link=u=>/^https?:\/\//i.test(u||'')?`<a href="${esc(u)}" target="_blank" rel="noopener noreferrer">Buka link</a>`:'';
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,8);
+const day=s=>{const[y,m,d]=s.split('-').map(Number);return new Date(y,m-1,d)};
+const today=()=>{const d=new Date();return new Date(d.getFullYear(),d.getMonth(),d.getDate())};
+const iso=d=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+const tgl=s=>s?day(s).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'}):'–';
+const say=(t,bad)=>{$('#msg').textContent=t;$('#msg').className=bad?'bad':''};
+
+// Dipakai untuk localStorage dan file cadangan: hanya bentuk data yang dikenal yang diterima.
+function clean(o){
+  if(!o||!Array.isArray(o.camps)||!Array.isArray(o.clips))throw Error('format');
+  const S=(v,d='')=>typeof v==='string'?v:d,N=v=>Number.isFinite(v)&&v>=0?Math.floor(v):0,D=v=>/^\d{4}-\d\d-\d\d$/.test(v)?v:'',P=(v,a)=>a.includes(v)?v:a[0];
+  const camps=o.camps.filter(c=>c&&S(c.id)).map(c=>({id:c.id,name:S(c.name),brand:S(c.brand),platform:S(c.platform),rate:N(c.rate),budget:N(c.budget),min:N(c.min),max:N(c.max),deadline:D(c.deadline),status:P(c.status,['Incaran','Dikerjakan','Selesai']),url:S(c.url),req:S(c.req)}));
+  const ids=new Set(camps.map(c=>c.id));
+  const clips=o.clips.filter(k=>k&&S(k.id)&&ids.has(k.cid)).map(k=>({id:k.id,cid:k.cid,title:S(k.title),url:S(k.url),date:D(k.date),views:N(k.views),status:P(k.status,['Draf','Ditinjau','Disetujui','Ditolak','Cair']),paid:N(k.paid)}));
+  return{camps,clips};
+}
+let db={camps:[],clips:[]},edit=null,broken=false;
+try{const r=localStorage.getItem(KEY);if(r)db=clean(JSON.parse(r))}catch{broken=true}
+function save(t){
+  try{localStorage.setItem(KEY,JSON.stringify(db));say(t)}catch{say('Data tidak bisa disimpan di browser ini. Unduh cadangan sebelum menutup halaman.',true)}
+  render();
+}
+const camp=id=>db.camps.find(c=>c.id===id);
+function est(k){const c=camp(k.cid);if(!c||k.status==='Ditolak'||k.views<c.min)return 0;const e=Math.floor(k.views*c.rate/1000);return c.max?Math.min(e,c.max):e}
+function dl(c){
+  if(!c.deadline)return'Tidak diisi';
+  const n=Math.round((day(c.deadline)-today())/864e5),t=tgl(c.deadline);
+  if(c.status==='Selesai')return t;
+  return n<0?`<span class="bad">${t} (lewat)</span>`:n<=3?`<span class="warn">${t} (${n?n+' hari lagi':'hari ini'})</span>`:`${t} (${n} hari lagi)`;
+}
+function render(){
+  const sum=(a,f)=>a.reduce((x,y)=>x+f(y),0),wait=db.clips.filter(k=>k.status!=='Cair');
+  $('#sum').innerHTML=[['Estimasi belum cair',rp(sum(wait,est))],['Sudah cair',rp(sum(db.clips,k=>k.paid))],['Total views',fmt(sum(db.clips,k=>k.views))],['Campaign dikerjakan',db.camps.filter(c=>c.status==='Dikerjakan').length]].map(([a,b])=>`<div><dt>${a}</dt><dd>${b}</dd></div>`).join('');
+  const s=$('#sort').value,done=c=>c.status==='Selesai';
+  const cs=[...db.camps].sort((a,b)=>done(a)-done(b)||(s==='deadline'?(a.deadline||'9999').localeCompare(b.deadline||'9999'):b[s]-a[s]));
+  $('#camps').innerHTML=cs.map(c=>{const ks=db.clips.filter(k=>k.cid===c.id);return`<article class="card"><div><h3>${esc(c.name)}</h3><div class="m">${esc([c.brand,c.platform,c.status].filter(Boolean).join(' · '))}</div></div>
+<dl><dt>Per 1.000 views</dt><dd>${rp(c.rate)}</dd><dt>Sisa budget</dt><dd>${c.budget?rp(c.budget):'Tidak diisi'}</dd><dt>Minimum views</dt><dd>${c.min?fmt(c.min):'Tidak ada'}</dd><dt>Maksimum per klip</dt><dd>${c.max?rp(c.max):'Tidak ada'}</dd><dt>Deadline</dt><dd>${dl(c)}</dd><dt>Klip</dt><dd>${ks.length} klip, estimasi ${rp(sum(ks,est))}</dd></dl>
+${c.req?`<details><summary>Syarat klip</summary><p class="req">${esc(c.req)}</p></details>`:''}
+<div class="row"><button class="s" data-a="ek" data-c="${esc(c.id)}">Tambah klip</button><button class="s" data-a="ec" data-id="${esc(c.id)}">Ubah</button><button class="s" data-a="dc" data-id="${esc(c.id)}">Hapus</button>${link(c.url)}</div></article>`}).join('')||'<p class="empty">Belum ada campaign. Salin detailnya dari dashboard Konten.com lewat tombol Tambah campaign.</p>';
+  const f=$('#filter').value,opts=db.camps.map(c=>`<option value="${esc(c.id)}">${esc(c.name)}</option>`).join('');
+  $('#filter').innerHTML='<option value="">Semua campaign</option>'+opts;$('#filter').value=camp(f)?f:'';
+  $('#fK').cid.innerHTML=opts;$('#addK').disabled=!db.camps.length;
+  const ks=db.clips.filter(k=>!$('#filter').value||k.cid===$('#filter').value).sort((a,b)=>b.date.localeCompare(a.date));
+  $('#clips').innerHTML=ks.length?`<table><thead><tr><th>Klip</th><th>Tanggal</th><th>Status</th><th class="n">Views</th><th class="n">Estimasi</th><th class="n">Cair</th><th>Aksi</th></tr></thead><tbody>${ks.map(k=>{const c=camp(k.cid),low=k.status!=='Ditolak'&&k.views<c.min;return`<tr><td><div><strong>${esc(k.title)}</strong><div class="m">${esc(c.name)} ${link(k.url)}</div>${low?`<div class="warn">Kurang ${fmt(c.min-k.views)} views dari minimum</div>`:''}</div></td><td data-l="Tanggal">${tgl(k.date)}</td><td data-l="Status">${esc(k.status)}</td><td class="n" data-l="Views">${fmt(k.views)}</td><td class="n" data-l="Estimasi">${rp(est(k))}</td><td class="n" data-l="Cair">${rp(k.paid)}</td><td><div class="row"><button class="s" data-a="ek" data-id="${esc(k.id)}">Ubah</button><button class="s" data-a="dk" data-id="${esc(k.id)}">Hapus</button></div></td></tr>`}).join('')}</tbody></table>`:`<p class="empty">${db.camps.length?'Belum ada klip di sini.':'Tambah campaign dulu, lalu catat klipnya di sini.'}</p>`;
+}
+function open(kind,o,def={}){
+  const f=$('#f'+kind),v=o||def;edit=o?o.id:null;f.reset();
+  for(const e of f.elements)if(e.name&&v[e.name]!=null&&v[e.name]!=='')e.value='num'in e.dataset?(v[e.name]?fmt(v[e.name]):''):v[e.name];
+  $('#t'+kind).textContent=(o?'Ubah ':'Tambah ')+(kind==='C'?'campaign':'klip');$('#d'+kind).showModal();
+}
+const newK=c=>open('K',null,{cid:c||$('#filter').value||db.camps[0].id,date:iso(today())});
+document.querySelectorAll('[data-num]').forEach(e=>{e.inputMode='numeric';e.pattern='[0-9.]*';e.maxLength=18;e.title='Angka saja, contoh 10.000';e.onblur=()=>{if(/^[\d.]+$/.test(e.value))e.value=fmt(num(e.value))}});
+document.querySelectorAll('[data-close]').forEach(b=>b.onclick=()=>b.closest('dialog').close());
+for(const[k,list]of[['C','camps'],['K','clips']])$('#f'+k).onsubmit=ev=>{
+  ev.preventDefault();const o={id:edit||uid()};
+  for(const e of ev.target.elements)if(e.name)o[e.name]='num'in e.dataset?num(e.value):e.value.trim();
+  const i=db[list].findIndex(x=>x.id===edit);i<0?db[list].push(o):db[list][i]=o;
+  $('#d'+k).close();save('Tersimpan.');
+};
+document.addEventListener('click',e=>{
+  const b=e.target.closest('[data-a]');if(!b)return;const{a,id,c}=b.dataset;
+  if(a==='ec')open('C',camp(id));
+  if(a==='ek')id?open('K',db.clips.find(k=>k.id===id)):newK(c);
+  if(a==='dc'){const n=db.clips.filter(k=>k.cid===id).length;if(confirm(`Hapus campaign "${camp(id).name}"${n?` dan ${n} klipnya`:''}?`)){db.camps=db.camps.filter(x=>x.id!==id);db.clips=db.clips.filter(k=>k.cid!==id);save('Campaign dihapus.')}}
+  if(a==='dk'&&confirm('Hapus klip ini?')){db.clips=db.clips.filter(k=>k.id!==id);save('Klip dihapus.')}
+});
+$('#addC').onclick=()=>open('C');$('#addK').onclick=()=>newK();$('#sort').onchange=$('#filter').onchange=render;
+function dl_(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),5e3)}
+$('#exp').onclick=()=>dl_(`cadangan-clipper-${iso(today())}.json`,JSON.stringify(db,null,2),'application/json');
+$('#csv').onclick=()=>{
+  // Awalan ' mencegah teks dibaca sebagai rumus oleh Excel/Sheets.
+  const q=v=>typeof v==='number'?v:`"${String(v).replace(/^[=+\-@\t\r]/,"'$&").replace(/"/g,'""')}"`;
+  dl_(`klip-${iso(today())}.csv`,'\ufeff'+[['Judul','Campaign','Link','Tanggal','Status','Views','Estimasi','Cair'],...db.clips.map(k=>[k.title,camp(k.cid).name,k.url,k.date,k.status,k.views,est(k),k.paid])].map(r=>r.map(q).join(',')).join('\r\n'),'text/csv');
+};
+$('#imp').onclick=()=>$('#file').click();
+$('#file').onchange=async e=>{
+  const f=e.target.files[0];e.target.value='';if(!f)return;
+  try{const n=clean(JSON.parse(await f.text()));if(confirm(`Ganti semua data sekarang dengan ${n.camps.length} campaign dan ${n.clips.length} klip dari cadangan?`)){db=n;save('Cadangan dipulihkan.')}}
+  catch{say('File ini bukan cadangan yang valid. Data Anda tidak berubah.',true)}
+};
+render();
+if(broken)say('Data tersimpan di browser ini rusak dan tidak terbaca. Pulihkan dari cadangan sebelum menambah data baru.',true);
+</script>
+</body>
+</html>
