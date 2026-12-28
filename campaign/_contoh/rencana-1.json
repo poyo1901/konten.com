@@ -1,0 +1,15 @@
+{
+  "keluaran": "hasil/draf-1.mp4",
+  "ukuran": [1080, 1920],
+  "durasi_min": 15,
+  "durasi_max": 60,
+  "luar_materi_maks": 30,
+  "wajib": [{"teks": "Nama Produk Lengkap", "di": ["layar", "narasi", "caption"]}],
+  "larangan": ["dijamin", "tahan seharian"],
+  "adegan": [
+    {"sumber": "materi/1.mp4", "mulai": 0, "ambil": 3, "teks": ["Baris hook satu", "baris hook dua"], "y": 270},
+    {"sumber": "materi/1.mp4", "mulai": 5, "ambil": 1, "durasi": 2, "teks": ["Nama Produk Lengkap"], "y": 270, "label": true}
+  ],
+  "narasi": [{"detik": 0, "teks": "Kalimat narasi. Nama Produk Lengkap."}],
+  "caption": "Caption dengan Nama Produk Lengkap"
+}

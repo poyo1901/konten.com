@@ -1,2 +1,9 @@
 cadangan-clipper-*.json
 klip-*.csv
+campaign/*
+!campaign/_contoh/
+data/
+*.mp4
+*.mov
+lembar-*.jpg
+__pycache__/
